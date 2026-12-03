@@ -75,6 +75,17 @@
       <li><b>About 3 in 4 ads shown are irrelevant</b> (14,388 wrong vs 4,972 correct).</li>
       <li>Of the 30,911 missed relevant ads, 20,889 could never be shown: their query has more than 8 relevant ads, and page 1 has 8 slots.</li>
     </ul>
+    <h2 style="margin-top:22px">By query tier</h2>
+    <table>
+      <thead><tr><th>Pairs</th><th>Head</th><th>Torso</th><th>Tail</th><th>All</th></tr></thead>
+      <tbody>
+        <tr><td>Correct serve</td><td>3,222</td><td>999</td><td>751</td><td>4,972</td></tr>
+        <tr><td>Wrong ad</td><td>6,348</td><td>4,090</td><td>3,950</td><td>14,388</td></tr>
+        <tr><td><b>Share of ads shown that are wrong</b></td><td><b>66%</b></td><td><b>80%</b></td><td><b>84%</b></td><td><b>74%</b></td></tr>
+        <tr><td>Missed ad</td><td>10,901</td><td>11,315</td><td>8,695</td><td>30,911</td></tr>
+      </tbody>
+    </table>
+    <div class="note">Head, Torso and Tail each hold about a third of the 12,311 queries. Every query counts once, whatever its search volume.</div>
   </div>
 
   <div class="card">
@@ -107,12 +118,64 @@
       <li>Every blocked relevant ad was on a query where the classifier kept a category, and was not retrieved at all with the classifier on: the category filter removed it.</li>
       <li>Of the 13,149 irrelevant ads not stopped, 7,513 were on queries where the classifier kept no category, so retrieval searched every category.</li>
     </ul>
-    <div class="callout"><b>The classifier removes about 5 irrelevant ads for every relevant ad it blocks</b> (10,446 vs 2,148). But most missed relevant ads (28,763) and most irrelevant ads shown (13,149) happen with or without it.</div>
+    <h2 style="margin-top:22px">By query tier</h2>
+    <table>
+      <thead><tr><th>Pairs</th><th>Head</th><th>Torso</th><th>Tail</th><th>All</th></tr></thead>
+      <tbody>
+        <tr><td class="bad">Relevant ads blocked</td><td>1,018</td><td>677</td><td>453</td><td>2,148</td></tr>
+        <tr><td class="good">Irrelevant ads removed</td><td>3,222</td><td>3,163</td><td>4,061</td><td>10,446</td></tr>
+        <tr><td>Irrelevant removed per relevant blocked</td><td>3.2</td><td>4.7</td><td>9.0</td><td>4.9</td></tr>
+        <tr><td class="bad">Irrelevant ads not stopped</td><td>5,932</td><td>3,671</td><td>3,546</td><td>13,149</td></tr>
+      </tbody>
+    </table>
+    <div class="callout"><b>The classifier removes about 5 irrelevant ads for every relevant ad it blocks</b> (10,446 vs 2,148). The trade is weakest on Head queries (3 to 1). But most missed relevant ads (28,763) and most irrelevant ads shown (13,149) happen with or without it.</div>
   </div>
 
   <div class="card">
-    <h2>5. Next</h2>
-    <div class="sub" style="margin-bottom:0">Group the 2,148 blocked relevant ads and the 13,149 irrelevant ads not stopped into specific problems, each with counts, examples and an owner.</div>
+    <h2>5. What a perfect classifier would change</h2>
+    <div class="sub">On vs off compares today's classifier with no classifier. The true impact is today's classifier vs a perfect one. The LLM graded, for every query, which of the 34 top-level categories are right, using the query only (Broad: relevant + somewhat relevant). The serving run without the classifier was then filtered to ads in those categories, first 8 kept. Same rules as production: brand-only queries, and queries with no right category, get no filter.</div>
+    <table>
+      <thead><tr><th>Pairs</th><th>Head</th><th>Torso</th><th>Tail</th><th>All</th></tr></thead>
+      <tbody>
+        <tr><td colspan="5" class="l"><b>Relevant ads served</b></td></tr>
+        <tr><td>Today</td><td>3,222</td><td>999</td><td>751</td><td>4,972</td></tr>
+        <tr><td>Perfect classifier</td><td>3,860</td><td>1,510</td><td>1,090</td><td><b>6,460</b> (+30%)</td></tr>
+        <tr><td colspan="5" class="l"><b>Irrelevant ads served</b></td></tr>
+        <tr><td>Today</td><td>6,348</td><td>4,090</td><td>3,950</td><td>14,388</td></tr>
+        <tr><td>Perfect classifier</td><td>7,257</td><td>5,035</td><td>5,222</td><td><b>17,514</b> (+22%)</td></tr>
+        <tr><td><b>Share of ads shown that are wrong</b>, today → perfect</td><td>66% → 65%</td><td>80% → 77%</td><td>84% → 83%</td><td><b>74% → 73%</b></td></tr>
+        <tr><td colspan="5" class="l"><b>The 2,148 relevant ads blocked today</b></td></tr>
+        <tr><td class="bad">A perfect classifier keeps them: classifier error</td><td>791</td><td>560</td><td>367</td><td><b>1,718</b> (80%)</td></tr>
+        <tr><td>Blocked even by a perfect classifier: ad filed under the wrong category</td><td>227</td><td>117</td><td>86</td><td><b>430</b> (20%)</td></tr>
+      </tbody>
+    </table>
+
+    <h2 style="margin-top:22px">Serving metrics</h2>
+    <table>
+      <thead><tr><th>Metric</th><th>Run</th><th>Head</th><th>Torso</th><th>Tail</th><th>All</th></tr></thead>
+      <tbody>
+        <tr><td rowspan="3">Recall@8</td><td>Classifier off</td><td>60.2%</td><td>35.2%</td><td>33.6%</td><td>44.7%</td></tr>
+        <tr><td>Today</td><td>47.5%</td><td>21.0%</td><td>20.5%</td><td>31.4%</td></tr>
+        <tr><td>Perfect classifier</td><td>56.8%</td><td>32.3%</td><td>31.1%</td><td><b>41.8%</b></td></tr>
+        <tr><td rowspan="3">Precision@8</td><td>Classifier off</td><td>29.1%</td><td>18.0%</td><td>12.3%</td><td>20.9%</td></tr>
+        <tr><td>Today</td><td>32.6%</td><td>18.8%</td><td>14.4%</td><td>24.2%</td></tr>
+        <tr><td>Perfect classifier</td><td>34.3%</td><td>23.4%</td><td>17.1%</td><td><b>26.6%</b></td></tr>
+      </tbody>
+    </table>
+    <ul class="note">
+      <li>Check of the method: filtering the run without the classifier by the categories production actually kept reproduces production's first 8 ads exactly, for all 7,447 queries where it kept a category.</li>
+      <li>Grading check: 1,000 queries were graded twice by fresh graders. The set of relevant categories matched for 94% of queries, and the results above moved by 0.2 points or less.</li>
+    </ul>
+    <div class="callout"><b>A perfect classifier would win back about 80% of the reach today's classifier costs</b> (recall 31% → 42%, vs 45% with no classifier). <b>It would barely change precision</b> (24% → 27%): about 3 in 4 ads shown stay irrelevant. So wrong ads are mainly a retrieval and catalog problem, not a classifier problem.</div>
+  </div>
+
+  <div class="card">
+    <h2>6. Next</h2>
+    <ul class="sub" style="margin-bottom:0">
+      <li><b>Classifier:</b> group the 1,718 relevant ads blocked by classifier errors into specific problems, with counts, examples and an owner.</li>
+      <li><b>Catalog:</b> list the 430 relevant ads filed under the wrong category.</li>
+      <li><b>Retrieval:</b> break down the irrelevant ads that a perfect classifier still lets through, since their category is right but the product is not.</li>
+    </ul>
   </div>
 </div>
 </body>
