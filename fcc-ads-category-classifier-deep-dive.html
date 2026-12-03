@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Category Classifier Deep Dive</title>
+<style>
+  .viz-root {
+    color-scheme: light;
+    --surface-0: #f4f4f2; --surface-1: #fcfcfb;
+    --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #7a7974;
+    --grid: #e6e5e1; --axis: #c9c8c2; --good: #e9f4ec; --bad: #fbeceb;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .viz-root {
+      color-scheme: dark;
+      --surface-0: #111110; --surface-1: #1a1a19;
+      --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #8f8e86;
+      --grid: #2c2c2a; --axis: #45443f; --good: #17281c; --bad: #2e1a19;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body.viz-root { background: var(--surface-0); color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 14px; line-height: 1.55; }
+  .page { max-width: 900px; margin: 0 auto; padding: 40px 24px 80px; }
+  h1 { font-size: 24px; font-weight: 700; }
+  .meta { color: var(--text-muted); font-size: 13px; margin: 4px 0 28px; }
+  .card { background: var(--surface-1); border-radius: 10px; padding: 24px 28px; margin-bottom: 24px; }
+  .card h2 { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+  .sub { color: var(--text-secondary); font-size: 13px; margin-bottom: 14px; }
+  .note { color: var(--text-secondary); font-size: 13px; margin-top: 12px; }
+  .callout { margin-top: 16px; padding: 12px 16px; border-left: 4px solid var(--text-primary); background: var(--surface-0); font-size: 15px; border-radius: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; margin-top: 6px; }
+  th, td { text-align: right; padding: 8px 10px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--text-secondary); font-weight: 600; }
+  td.l, th.l { text-align: left; }
+  .matrix td, .matrix th { text-align: center; border: 1px solid var(--grid); padding: 12px; }
+  .matrix th:first-child { text-align: left; }
+  .matrix .v { font-size: 20px; font-weight: 700; display: block; }
+  .matrix .k { font-size: 12px; color: var(--text-secondary); }
+  .good { background: var(--good); } .bad { background: var(--bad); }
+  ul { margin: 6px 0 0 18px; } li { margin-bottom: 6px; }
+</style>
+</head>
+<body class="viz-root">
+<div class="page">
+  <h1>Category Classifier Deep Dive</h1>
+  <div class="meta">Nahdi · PLA ad serving · 12,311 queries · before keyword targeting</div>
+
+  <div class="card">
+    <h2>1. Objective</h2>
+    <div class="sub" style="margin-bottom:0">Earlier step-wise analysis pointed to the category classifier as a big issue. The aim here is to replace "the classifier is an issue" with a list of specific, countable problems, each with an owner. This first step measures what the classifier actually changes in serving.</div>
+  </div>
+
+  <div class="card">
+    <h2>2. How every outcome is judged</h2>
+    <div class="sub">Every query is paired with every ad product: 12,311 queries × 417 ad products = <b>5.13M pairs</b>. Each pair falls in exactly one cell:</div>
+    <table class="matrix">
+      <tr><th></th><th>Served (in the first 8 shown)</th><th>Not served</th></tr>
+      <tr><th>Relevant</th><td class="good"><span class="k">Correct serve</span></td><td class="bad"><span class="k">Missed ad</span></td></tr>
+      <tr><th>Irrelevant</th><td class="bad"><span class="k">Wrong ad</span></td><td class="good"><span class="k">Correct skip</span></td></tr>
+    </table>
+    <div class="note">Relevant = judged relevant by the LLM benchmark. Served = among the first 8 ads shown.</div>
+  </div>
+
+  <div class="card">
+    <h2>3. Where serving stands today (classifier on)</h2>
+    <table class="matrix">
+      <tr><th></th><th>Served</th><th>Not served</th></tr>
+      <tr><th>Relevant<br><span class="k">35,883 pairs</span></th><td class="good"><span class="v">4,972</span><span class="k">Correct serve</span></td><td class="bad"><span class="v">30,911</span><span class="k">Missed ad</span></td></tr>
+      <tr><th>Irrelevant</th><td class="bad"><span class="v">14,388</span><span class="k">Wrong ad</span></td><td class="good"><span class="v">5.08M</span><span class="k">Correct skip</span></td></tr>
+    </table>
+    <ul class="note">
+      <li><b>About 3 in 4 ads shown are irrelevant</b> (14,388 wrong vs 4,972 correct).</li>
+      <li>Of the 30,911 missed relevant ads, 20,889 could never be shown: their query has more than 8 relevant ads, and page 1 has 8 slots.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>4. What the classifier changes</h2>
+    <div class="sub">The same 12,311 queries were served twice, with the classifier on and off. Comparing each pair across the two runs shows exactly what the classifier added or removed.</div>
+    <table>
+      <thead><tr><th>Pairs</th><th>Classifier on</th><th>Classifier off</th><th>Change from the classifier</th></tr></thead>
+      <tbody>
+        <tr><td>Relevant ads served</td><td>4,972</td><td>6,762</td><td><b>−1,790</b> (−26%)</td></tr>
+        <tr><td>Irrelevant ads served</td><td>14,388</td><td>23,595</td><td><b>−9,207</b> (−39%)</td></tr>
+      </tbody>
+    </table>
+
+    <h2 style="margin-top:22px">Pair by pair</h2>
+    <table>
+      <thead><tr><th>What happened</th><th>Pairs</th><th>Queries</th></tr></thead>
+      <tbody>
+        <tr><td colspan="3" class="l"><b>Relevant ads</b></td></tr>
+        <tr><td class="bad">Blocked by the classifier: served without it, not with it</td><td><b>2,148</b></td><td>590</td></tr>
+        <tr><td>Rescued by the classifier: served only with it</td><td>358</td><td>119</td></tr>
+        <tr><td>Served either way</td><td>4,614</td><td></td></tr>
+        <tr><td>Missed either way</td><td>28,763</td><td></td></tr>
+        <tr><td colspan="3" class="l"><b>Irrelevant ads</b></td></tr>
+        <tr><td class="good">Removed by the classifier: served without it, not with it</td><td><b>10,446</b></td><td>2,217</td></tr>
+        <tr><td>Let in by the classifier: served only with it</td><td>1,239</td><td>388</td></tr>
+        <tr><td class="bad">Not stopped: served either way</td><td><b>13,149</b></td><td>2,555</td></tr>
+      </tbody>
+    </table>
+    <ul class="note">
+      <li>Every blocked relevant ad was on a query where the classifier kept a category, and was not retrieved at all with the classifier on: the category filter removed it.</li>
+      <li>Of the 13,149 irrelevant ads not stopped, 7,513 were on queries where the classifier kept no category, so retrieval searched every category.</li>
+    </ul>
+    <div class="callout"><b>The classifier removes about 5 irrelevant ads for every relevant ad it blocks</b> (10,446 vs 2,148). But most missed relevant ads (28,763) and most irrelevant ads shown (13,149) happen with or without it.</div>
+  </div>
+
+  <div class="card">
+    <h2>5. Next</h2>
+    <div class="sub" style="margin-bottom:0">Group the 2,148 blocked relevant ads and the 13,149 irrelevant ads not stopped into specific problems, each with counts, examples and an owner.</div>
+  </div>
+</div>
+</body>
+</html>
