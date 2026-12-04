@@ -203,7 +203,7 @@
       <thead><tr><th>Thread</th><th class="l">What we know</th><th class="l">What we do next</th></tr></thead>
       <tbody>
         <tr><td><b>A. Gaps in the classifier</b></td><td class="l">Category recall 47.9%, category precision 61.2%, and no category kept on 26.4% of queries that have a right one (section 5).</td><td class="l">Find where the classifier itself goes wrong, e.g. the categories it never scores and the queries where it keeps nothing. Each problem with counts, examples and an owner.</td></tr>
-        <tr><td><b>B. Serving gaps beyond the classifier</b></td><td class="l">Even with a perfect classifier, Recall@8 is 41.8% and Precision@8 is 26.6% (section 6).</td><td class="l">Find where serving loses relevant ads and lets in irrelevant ones once the categories are right. Deep-dived first.</td></tr>
+        <tr><td><b>B. Serving gaps beyond the classifier</b></td><td class="l">Even with a perfect classifier, Recall@8 is 41.8% and Precision@8 is 26.6% (section 6).</td><td class="l">Deep-dived first. Step 1: a person spot-checks about 200 labels (irrelevant ads that get shown, and relevant ads that are never retrieved), since every thread B number rests on them. Then: find where serving loses relevant ads and lets in irrelevant ones once the categories are right.</td></tr>
       </tbody>
     </table>
   </div>
