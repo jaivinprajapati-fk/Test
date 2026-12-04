@@ -206,6 +206,26 @@
         <tr><td><b>B. Serving gaps beyond the classifier</b></td><td class="l">Even with a perfect classifier, Recall@8 is 41.8% and Precision@8 is 26.6% (section 6).</td><td class="l">Deep-dived first. Step 1: a person spot-checks about 200 labels (irrelevant ads that get shown, and relevant ads that are never retrieved), since every thread B number rests on them. Then: find where serving loses relevant ads and lets in irrelevant ones once the categories are right.</td></tr>
       </tbody>
     </table>
+
+    <h3>Thread B, after the spot check: where relevant ads are lost</h3>
+    <div class="sub">Every relevant ad missing from the first 8, with a perfect classifier, is followed through the serving steps in order and placed in the first step where it drops out. Each ad lands in exactly one bucket, and together the buckets cover every missed ad.</div>
+    <table>
+      <thead><tr><th>Bucket</th><th class="l">What happened to the relevant ad</th><th class="l">Points to</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td class="l">Retrieved, but ranked below 8th</td><td class="l">Ranking, or the 8-slot limit</td></tr>
+        <tr><td>2</td><td class="l">Retrieved, but removed by the category filter because it is filed under a category the query isn't about</td><td class="l">Catalog</td></tr>
+        <tr><td colspan="3" class="l"><b>3. Never retrieved</b></td></tr>
+        <tr><td style="padding-left:24px">3a</td><td class="l">The ad is never retrieved for any query (109 of the 417 ad products)</td><td class="l">Indexing or ad eligibility</td></tr>
+        <tr><td style="padding-left:24px">3b</td><td class="l">The query as typed matches the ad, but the query sent to Solr (after clean-up, spell check and brand stripping) doesn't</td><td class="l">Query rewriting</td></tr>
+        <tr><td style="padding-left:24px">3c</td><td class="l">The query sent to Solr matches the ad, but Solr didn't return it</td><td class="l">Solr setup (fields searched, text handling, match rules)</td></tr>
+        <tr><td style="padding-left:24px">3d</td><td class="l">Even the query as typed matches nothing in the ad. Each case is tagged with a likely cause: other language, spelling variant, or different words</td><td class="l">Vocabulary gap</td></tr>
+      </tbody>
+    </table>
+    <ul class="note">
+      <li><b>"Matches"</b> means every meaningful word of the query appears in one of the ad's fields, after normalising case, Arabic letter variants and digits.</li>
+      <li><b>Fields checked:</b> title, brand, category names at every level, and description, in English and Arabic. These are the only fields filled for the 417 ad products; the other catalog attributes (search keywords, size, gender, age group and others) are empty.</li>
+      <li>To confirm with Tech: which fields Solr searches, and that the brand-stripped query plus detected brand is what Solr receives.</li>
+    </ul>
   </div>
 </div>
 </body>
