@@ -27,6 +27,7 @@
   .meta { color: var(--text-muted); font-size: 13px; margin: 4px 0 28px; }
   .card { background: var(--surface-1); border-radius: 10px; padding: 24px 28px; margin-bottom: 24px; }
   .card h2 { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+  .card h3 { font-size: 14px; font-weight: 700; margin: 20px 0 4px; }
   .sub { color: var(--text-secondary); font-size: 13px; margin-bottom: 14px; }
   .note { color: var(--text-secondary); font-size: 13px; margin-top: 12px; }
   .callout { margin-top: 16px; padding: 12px 16px; border-left: 4px solid var(--text-primary); background: var(--surface-0); font-size: 15px; border-radius: 4px; }
@@ -41,6 +42,16 @@
   .matrix .k { font-size: 12px; color: var(--text-secondary); }
   .good { background: var(--good); } .bad { background: var(--bad); }
   ul { margin: 6px 0 0 18px; } li { margin-bottom: 6px; }
+  /* example tooltips: shown on hover or keyboard focus */
+  .ib { position: relative; display: inline-block; margin-left: 4px; vertical-align: 1px; }
+  .ib button { width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--axis); background: var(--surface-0);
+    color: var(--text-secondary); font: italic 700 11px/14px Georgia, serif; cursor: help; padding: 0; }
+  .ib .tip { display: none; position: absolute; left: 22px; top: -6px; z-index: 10; width: 380px; text-align: left;
+    background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--axis); border-radius: 6px;
+    padding: 10px 12px; font-size: 12px; font-weight: 400; line-height: 1.5; box-shadow: 0 4px 14px rgba(0,0,0,.12); }
+  .ib .tip b { font-weight: 700; }
+  .ib .tip div + div { margin-top: 6px; }
+  .ib:hover .tip, .ib:focus-within .tip { display: block; }
 </style>
 </head>
 <body class="viz-root">
@@ -50,11 +61,16 @@
 
   <div class="card">
     <h2>1. Objective</h2>
-    <div class="sub" style="margin-bottom:0">Earlier step-wise analysis pointed to the category classifier as a big issue. The aim here is to replace "the classifier is an issue" with a list of specific, countable problems, each with an owner. This first step measures what the classifier actually changes in serving.</div>
+    <div class="sub" style="margin-bottom:0">Earlier analysis pointed to the category classifier as a big issue. Before breaking it down into specific fixes, we measure how far today's classifier is from a perfect one, in two ways:
+      <ul>
+        <li><b>Its own metrics:</b> does it keep the categories the query is about, and only those? (section 5)</li>
+        <li><b>Its impact on serving:</b> how much better would precision and recall be with a perfect classifier? (section 6)</li>
+      </ul>
+    </div>
   </div>
 
   <div class="card">
-    <h2>2. How every outcome is judged</h2>
+    <h2>2. How serving is judged</h2>
     <div class="sub">Every query is paired with every ad product: 12,311 queries × 417 ad products = <b>5.13M pairs</b>. Each pair falls in exactly one cell:</div>
     <table class="matrix">
       <tr><th></th><th>Served (in the first 8 shown)</th><th>Not served</th></tr>
@@ -65,7 +81,7 @@
   </div>
 
   <div class="card">
-    <h2>3. Where serving stands today (classifier on)</h2>
+    <h2>3. Where serving stands today</h2>
     <table class="matrix">
       <tr><th></th><th>Served</th><th>Not served</th></tr>
       <tr><th>Relevant<br><span class="k">35,883 pairs</span></th><td class="good"><span class="v">4,972</span><span class="k">Correct serve</span></td><td class="bad"><span class="v">30,911</span><span class="k">Missed ad</span></td></tr>
@@ -75,7 +91,7 @@
       <li><b>About 3 in 4 ads shown are irrelevant</b> (14,388 wrong vs 4,972 correct).</li>
       <li>Of the 30,911 missed relevant ads, 20,889 could never be shown: their query has more than 8 relevant ads, and page 1 has 8 slots.</li>
     </ul>
-    <h2 style="margin-top:22px">By query tier</h2>
+    <h3>By query tier</h3>
     <table>
       <thead><tr><th>Pairs</th><th>Head</th><th>Torso</th><th>Tail</th><th>All</th></tr></thead>
       <tbody>
@@ -85,97 +101,111 @@
         <tr><td>Missed ad</td><td>10,901</td><td>11,315</td><td>8,695</td><td>30,911</td></tr>
       </tbody>
     </table>
-    <div class="note">Head, Torso and Tail each hold about a third of the 12,311 queries. Every query counts once, whatever its search volume.</div>
+    <div class="note">Head, Torso and Tail each hold about a third of the 12,311 queries (4,092 / 4,095 / 4,124).</div>
   </div>
 
   <div class="card">
-    <h2>4. What the classifier changes</h2>
-    <div class="sub">The same 12,311 queries were served twice, with the classifier on and off. Comparing each pair across the two runs shows exactly what the classifier added or removed.</div>
-    <table>
-      <thead><tr><th>Pairs</th><th>Classifier on</th><th>Classifier off</th><th>Change from the classifier</th></tr></thead>
-      <tbody>
-        <tr><td>Relevant ads served</td><td>4,972</td><td>6,762</td><td><b>−1,790</b> (−26%)</td></tr>
-        <tr><td>Irrelevant ads served</td><td>14,388</td><td>23,595</td><td><b>−9,207</b> (−39%)</td></tr>
-      </tbody>
-    </table>
+    <h2>4. The benchmark: a perfect classifier</h2>
+    <div class="sub">To judge today's classifier we need to know what a perfect one would do.</div>
+    <ul>
+      <li><b>Right categories:</b> for every query, the LLM graded all 34 of Nahdi's top-level categories as relevant, somewhat relevant or irrelevant, from the query alone. A category is right if it is relevant or somewhat relevant. A perfect classifier keeps exactly these.</li>
+      <li><b>Serving with a perfect classifier:</b> the same retrieved ads are filtered to those filed under a right category, and the first 8 are shown. As in production, brand-only queries and queries with no right category get no filter.</li>
+    </ul>
+    <h3>Checks before trusting it</h3>
+    <ul>
+      <li><b>Method:</b> filtering the same ads by the categories today's classifier kept reproduces today's first 8 ads exactly, for all 7,447 queries where it kept a category.</li>
+      <li><b>Grading:</b> 1,000 queries were graded twice by fresh graders. The relevant categories matched for 94% of queries, and the results in section 6 moved by 0.2 points or less. Most disagreements are between somewhat relevant and irrelevant, so that grade carries the most noise.</li>
+    </ul>
+  </div>
 
-    <h2 style="margin-top:22px">Pair by pair</h2>
+  <div class="card">
+    <h2>5. Today's classifier vs a perfect one: its own metrics</h2>
+    <div class="sub">Does the classifier keep the categories the query is about, and only those? A perfect classifier scores 100% on category recall and precision.</div>
     <table>
-      <thead><tr><th>What happened</th><th>Pairs</th><th>Queries</th></tr></thead>
+      <thead><tr><th>Metric</th><th>Head</th><th>Torso</th><th>Tail</th><th>All</th><th>Perfect classifier</th></tr></thead>
       <tbody>
-        <tr><td colspan="3" class="l"><b>Relevant ads</b></td></tr>
-        <tr><td class="bad">Blocked by the classifier: served without it, not with it</td><td><b>2,148</b></td><td>590</td></tr>
-        <tr><td>Rescued by the classifier: served only with it</td><td>358</td><td>119</td></tr>
-        <tr><td>Served either way</td><td>4,614</td><td></td></tr>
-        <tr><td>Missed either way</td><td>28,763</td><td></td></tr>
-        <tr><td colspan="3" class="l"><b>Irrelevant ads</b></td></tr>
-        <tr><td class="good">Removed by the classifier: served without it, not with it</td><td><b>10,446</b></td><td>2,217</td></tr>
-        <tr><td>Let in by the classifier: served only with it</td><td>1,239</td><td>388</td></tr>
-        <tr><td class="bad">Not stopped: served either way</td><td><b>13,149</b></td><td>2,555</td></tr>
+        <tr><td><b>Category recall</b>: right categories kept ÷ all right categories
+          <span class="ib"><button aria-label="Examples">i</button><span class="tip">
+            <div><b>"sunscreen"</b>: right = Skin Care, Baby Care. Kept: Skin Care only, so baby sunscreens can't be shown.</div>
+            <div><b>"body wash"</b>: right = Bath &amp; Body, Men Care, Kids Care. Kept: Bath &amp; Body only.</div>
+            <div><b>"شامبو هيد اند شولدرز"</b> (Head &amp; Shoulders shampoo): right = Hair Care. Kept: Bath &amp; Body, so no right category at all.</div>
+          </span></span></td>
+          <td>54.6%</td><td>43.8%</td><td>45.1%</td><td><b>47.9%</b></td><td>100%</td></tr>
+        <tr><td><b>Category precision</b>: right categories kept ÷ all categories kept
+          <span class="ib"><button aria-label="Examples">i</button><span class="tip">
+            <div><b>"كونسيلر"</b> (concealer): kept Smart Life. Right = Makeup.</div>
+            <div><b>"رضاعة"</b> (feeding bottle): kept Mother Care. Right = Baby Care.</div>
+            <div><b>"مشط"</b> (comb): kept Men Care. Right = Hair Care, Beauty Accessories.</div>
+          </span></span></td>
+          <td>68.8%</td><td>56.6%</td><td>58.1%</td><td><b>61.2%</b></td><td>100%</td></tr>
+        <tr><td><b>No-decision rate</b>: ran but kept no category
+          <span class="ib"><button aria-label="Examples">i</button><span class="tip">
+            <div>Queries with a clear right category where the classifier kept nothing, so every category was searched:</div>
+            <div><b>"روج"</b> (lipstick): right = Makeup.</div>
+            <div><b>"استشوار"</b> (hair dryer): right = Hair Care.</div>
+            <div><b>"سيروم"</b> (serum): right = Skin Care, Hair Care.</div>
+          </span></span></td>
+          <td>23.4%</td><td>34.6%</td><td>31.1%</td><td><b>30.0%</b></td><td>5.5%</td></tr>
       </tbody>
     </table>
     <ul class="note">
-      <li>Every blocked relevant ad was on a query where the classifier kept a category, and was not retrieved at all with the classifier on: the category filter removed it.</li>
-      <li>Of the 13,149 irrelevant ads not stopped, 7,513 were on queries where the classifier kept no category, so retrieval searched every category.</li>
+      <li>Each query counts once. Recall: 7,248 queries where the classifier kept a category and the query has a right category. Precision: 7,447 queries where it kept a category. No-decision: 10,633 queries where it ran. The 1,678 brand-only queries are skipped by design and left out.</li>
+      <li>A perfect classifier still keeps nothing on 5.5% of queries: those with no right category, such as numbers or store names.</li>
+      <li>1 in 5 missed right categories (20%) are ones the classifier never scores: Vitamins &amp; Supplements, Medicines &amp; Treatment, Home Care, Shopping Bags and Medical Clothing.</li>
     </ul>
-    <h2 style="margin-top:22px">By query tier</h2>
-    <table>
-      <thead><tr><th>Pairs</th><th>Head</th><th>Torso</th><th>Tail</th><th>All</th></tr></thead>
-      <tbody>
-        <tr><td class="bad">Relevant ads blocked</td><td>1,018</td><td>677</td><td>453</td><td>2,148</td></tr>
-        <tr><td class="good">Irrelevant ads removed</td><td>3,222</td><td>3,163</td><td>4,061</td><td>10,446</td></tr>
-        <tr><td>Irrelevant removed per relevant blocked</td><td>3.2</td><td>4.7</td><td>9.0</td><td>4.9</td></tr>
-        <tr><td class="bad">Irrelevant ads not stopped</td><td>5,932</td><td>3,671</td><td>3,546</td><td>13,149</td></tr>
-      </tbody>
-    </table>
-    <div class="callout"><b>The classifier removes about 5 irrelevant ads for every relevant ad it blocks</b> (10,446 vs 2,148). The trade is weakest on Head queries (3 to 1). But most missed relevant ads (28,763) and most irrelevant ads shown (13,149) happen with or without it.</div>
+    <div class="callout"><b>Today's classifier keeps about half of the right categories</b> (recall 48%), and <b>about 2 in 5 categories it keeps are wrong</b> (precision 61%). It keeps nothing on 30% of the queries it runs on, against 5.5% for a perfect classifier.</div>
   </div>
 
   <div class="card">
-    <h2>5. What a perfect classifier would change</h2>
-    <div class="sub">On vs off compares today's classifier with no classifier. The true impact is today's classifier vs a perfect one. The LLM graded, for every query, which of the 34 top-level categories are right, using the query only (Broad: relevant + somewhat relevant). The serving run without the classifier was then filtered to ads in those categories, first 8 kept. Same rules as production: brand-only queries, and queries with no right category, get no filter.</div>
+    <h2>6. Today's classifier vs a perfect one: impact on serving</h2>
+    <div class="sub">What would change in the ads shown if the classifier kept exactly the right categories?</div>
+    <h3>Serving metrics</h3>
+    <table>
+      <thead><tr><th>Metric</th><th>Classifier</th><th>Head</th><th>Torso</th><th>Tail</th><th>All</th></tr></thead>
+      <tbody>
+        <tr><td rowspan="2"><b>Recall@8</b></td><td>Today</td><td>47.5%</td><td>21.0%</td><td>20.5%</td><td>31.4%</td></tr>
+        <tr><td>Perfect</td><td>56.8%</td><td>32.3%</td><td>31.1%</td><td><b>41.8%</b></td></tr>
+        <tr><td rowspan="2"><b>Precision@8</b></td><td>Today</td><td>32.6%</td><td>18.8%</td><td>14.4%</td><td>24.2%</td></tr>
+        <tr><td>Perfect</td><td>34.3%</td><td>23.4%</td><td>17.1%</td><td><b>26.6%</b></td></tr>
+      </tbody>
+    </table>
+    <div class="note">Each query counts once, whatever its search volume. Recall is measured on the 2,828 queries with at least one relevant ad; precision on queries where at least one ad is shown.</div>
+
+    <h3>Ads shown</h3>
     <table>
       <thead><tr><th>Pairs</th><th>Head</th><th>Torso</th><th>Tail</th><th>All</th></tr></thead>
       <tbody>
         <tr><td colspan="5" class="l"><b>Relevant ads served</b></td></tr>
         <tr><td>Today</td><td>3,222</td><td>999</td><td>751</td><td>4,972</td></tr>
-        <tr><td>Perfect classifier</td><td>3,860</td><td>1,510</td><td>1,090</td><td><b>6,460</b> (+30%)</td></tr>
+        <tr><td>Perfect classifier
+          <span class="ib"><button aria-label="Examples">i</button><span class="tip">
+            <div>Relevant ads a perfect classifier would show that today's doesn't:</div>
+            <div><b>"مزيل العرق"</b> (deodorant): NIVEA Fresh Cherry antiperspirant for women. Today the classifier kept only Men Care; the ad is in Bath &amp; Body.</div>
+            <div><b>"مرطب شفاه"</b> (lip balm): Eucerin Aquaphor lip balm. Today it kept only Makeup; the ad is in Skin Care.</div>
+            <div><b>"حليب"</b> (milk): Nido One Plus, 1–3 years. Today it kept only Healthy Nutrition; the ad is in Baby Care.</div>
+          </span></span></td>
+          <td>3,860</td><td>1,510</td><td>1,090</td><td><b>6,460</b> (+30%)</td></tr>
         <tr><td colspan="5" class="l"><b>Irrelevant ads served</b></td></tr>
         <tr><td>Today</td><td>6,348</td><td>4,090</td><td>3,950</td><td>14,388</td></tr>
-        <tr><td>Perfect classifier</td><td>7,257</td><td>5,035</td><td>5,222</td><td><b>17,514</b> (+22%)</td></tr>
+        <tr><td>Perfect classifier
+          <span class="ib"><button aria-label="Examples">i</button><span class="tip">
+            <div>Irrelevant ads a perfect classifier still shows. The category is right, but the product is not what was searched:</div>
+            <div><b>"فرشاة اسنان"</b> (toothbrush): The Breath Co. mouth rinse, from Oral Care.</div>
+            <div><b>"شامبو"</b> (shampoo): Johnson's Head to Toe baby wash, from Baby Care.</div>
+          </span></span></td>
+          <td>7,257</td><td>5,035</td><td>5,222</td><td><b>17,514</b> (+22%)</td></tr>
         <tr><td><b>Share of ads shown that are wrong</b>, today → perfect</td><td>66% → 65%</td><td>80% → 77%</td><td>84% → 83%</td><td><b>74% → 73%</b></td></tr>
-        <tr><td colspan="5" class="l"><b>The 2,148 relevant ads blocked today</b></td></tr>
-        <tr><td class="bad">A perfect classifier keeps them: classifier error</td><td>791</td><td>560</td><td>367</td><td><b>1,718</b> (80%)</td></tr>
-        <tr><td>Blocked even by a perfect classifier: ad filed under the wrong category</td><td>227</td><td>117</td><td>86</td><td><b>430</b> (20%)</td></tr>
-      </tbody>
-    </table>
-
-    <h2 style="margin-top:22px">Serving metrics</h2>
-    <table>
-      <thead><tr><th>Metric</th><th>Run</th><th>Head</th><th>Torso</th><th>Tail</th><th>All</th></tr></thead>
-      <tbody>
-        <tr><td rowspan="3">Recall@8</td><td>Classifier off</td><td>60.2%</td><td>35.2%</td><td>33.6%</td><td>44.7%</td></tr>
-        <tr><td>Today</td><td>47.5%</td><td>21.0%</td><td>20.5%</td><td>31.4%</td></tr>
-        <tr><td>Perfect classifier</td><td>56.8%</td><td>32.3%</td><td>31.1%</td><td><b>41.8%</b></td></tr>
-        <tr><td rowspan="3">Precision@8</td><td>Classifier off</td><td>29.1%</td><td>18.0%</td><td>12.3%</td><td>20.9%</td></tr>
-        <tr><td>Today</td><td>32.6%</td><td>18.8%</td><td>14.4%</td><td>24.2%</td></tr>
-        <tr><td>Perfect classifier</td><td>34.3%</td><td>23.4%</td><td>17.1%</td><td><b>26.6%</b></td></tr>
       </tbody>
     </table>
     <ul class="note">
-      <li>Check of the method: filtering the run without the classifier by the categories production actually kept reproduces production's first 8 ads exactly, for all 7,447 queries where it kept a category.</li>
-      <li>Grading check: 1,000 queries were graded twice by fresh graders. The set of relevant categories matched for 94% of queries, and the results above moved by 0.2 points or less.</li>
+      <li>Moving to a perfect classifier adds 1,825 relevant ads and drops 337. It also removes 2,179 irrelevant ads but adds 5,305: once a right category is opened, its other products come in too.</li>
     </ul>
-    <div class="callout"><b>A perfect classifier would win back about 80% of the reach today's classifier costs</b> (recall 31% → 42%, vs 45% with no classifier). <b>It would barely change precision</b> (24% → 27%): about 3 in 4 ads shown stay irrelevant. So wrong ads are mainly a retrieval and catalog problem, not a classifier problem.</div>
+    <div class="callout"><b>A perfect classifier would lift recall by about 10 points</b> (31% → 42%), most on Torso and Tail. <b>It would barely change precision</b> (24% → 27%): about 3 in 4 ads shown stay irrelevant, because they sit in the right category but are the wrong product. That part is not a classifier problem.</div>
   </div>
 
   <div class="card">
-    <h2>6. Next</h2>
-    <ul class="sub" style="margin-bottom:0">
-      <li><b>Classifier:</b> group the 1,718 relevant ads blocked by classifier errors into specific problems, with counts, examples and an owner.</li>
-      <li><b>Catalog:</b> list the 430 relevant ads filed under the wrong category.</li>
-      <li><b>Retrieval:</b> break down the irrelevant ads that a perfect classifier still lets through, since their category is right but the product is not.</li>
-    </ul>
+    <h2>7. Next</h2>
+    <div class="sub" style="margin-bottom:0">Break the classifier's gaps in section 5 into specific problems, each with counts, examples and an owner. Start with the two that are clearly the classifier's: the categories it never scores, and the queries where it keeps nothing despite a clear right category.</div>
   </div>
 </div>
 </body>
