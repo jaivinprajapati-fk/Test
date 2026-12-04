@@ -79,7 +79,7 @@
 <body class="viz-root">
 <div class="page">
   <h1>Category Classifier RCA</h1>
-  <div class="meta">Nahdi · PLA ad serving · Top 12k search queries · LLM as benchmark</div>
+  <div class="meta">Nahdi · PLA ad serving · 12,311-query sample today, lists A and B next · LLM as benchmark</div>
 
   <!-- 1 -->
   <div class="card">
@@ -308,6 +308,7 @@
         <tr><td>Brand only (e.g. "nivea")</td><td class="l">Products: any product of that brand is relevant; other brands are irrelevant. Categories: those covering what the brand mainly sells are relevant.</td></tr>
         <tr><td>Product type only (e.g. "shampoo")</td><td class="l">Any product of that type is relevant, whatever the brand.</td></tr>
         <tr><td>Ambiguous (e.g. "غسول" = face, body or mouth wash)</td><td class="l">Grade against the most likely meaning; the other plausible meanings are somewhat relevant.</td></tr>
+        <tr><td>No product intent (e.g. "offers", a number, random letters)</td><td class="l">Names no product, brand or need. All categories and all products are irrelevant, so showing no ad is the correct outcome.</td></tr>
       </tbody>
     </table>
 
@@ -398,10 +399,10 @@
     <table>
       <thead><tr><th>Step</th><th class="l">What</th><th class="l">Owner</th></tr></thead>
       <tbody>
-        <tr><td>A. Build the LLM checkers</td><td class="l">Product and category labelling, following sections 5 and 6. Run manually for now; later automated at a set frequency.</td><td class="l">Tech</td></tr>
+        <tr><td>A. Build the LLM checkers</td><td class="l">Product and category labelling, following sections 5 and 6. Run manually for now; later automated at a set frequency. Also needed: access to FCC's existing product embeddings, for the two embedding metrics in section 8.</td><td class="l">Tech</td></tr>
         <tr><td>B. Manual review</td><td class="l">Agree with Ops how labels are reviewed by hand (which queries, how often, how disagreements are resolved).</td><td class="l">Product, with Ops</td></tr>
-        <tr><td>C. Classifier impact</td><td class="l">Once the category classifier numbers exist, measure how much of the overall Precision@8 and Recall@8 gap the classifier causes. Then break the gap down by cause and stack-rank the fixes.</td><td class="l">Product</td></tr>
-        <tr><td>D. Ideal catalog</td><td class="l">Define the success metric for what a good catalog looks like (building on catalog health, section 8).</td><td class="l">Product</td></tr>
+        <tr><td>C. Classifier impact</td><td class="l">Measure how much of the overall Precision@8 and Recall@8 gap the classifier causes, then break the gap down by cause and stack-rank the fixes. First result (<a href="fcc-ads-category-classifier-deep-dive.html">deep dive</a>): a perfect classifier would lift Recall@8 from 31% to 42% but Precision@8 only from 24% to 27%, so most wrong ads come from retrieval and the catalog.</td><td class="l">Product</td></tr>
+        <tr><td>D. Ideal catalog</td><td class="l">Measure the four catalog health metrics not yet measured (section 8), set a target for each, and agree the ads taxonomy guardrails with Nahdi. Fixes are then prioritised by how many relevant ads each one unblocks.</td><td class="l">Product, with Tech</td></tr>
       </tbody>
     </table>
   </div>
