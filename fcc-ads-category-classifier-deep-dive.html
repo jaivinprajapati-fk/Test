@@ -203,11 +203,15 @@
       <thead><tr><th>Thread</th><th class="l">What we know</th><th class="l">What we do next</th></tr></thead>
       <tbody>
         <tr><td><b>A. Gaps in the classifier</b></td><td class="l">Category recall 47.9%, category precision 61.2%, and no category kept on 26.4% of queries that have a right one (section 5).</td><td class="l">Find where the classifier itself goes wrong, e.g. the categories it never scores and the queries where it keeps nothing. Each problem with counts, examples and an owner.</td></tr>
-        <tr><td><b>B. Serving gaps beyond the classifier</b></td><td class="l">Even with a perfect classifier, Recall@8 is 41.8% and Precision@8 is 26.6% (section 6).</td><td class="l">Deep-dived first. Step 1: a person spot-checks about 200 labels (irrelevant ads that get shown, and relevant ads that are never retrieved), since every thread B number rests on them. Then: find where serving loses relevant ads and lets in irrelevant ones once the categories are right.</td></tr>
+        <tr><td><b>B. Serving gaps beyond the classifier</b></td><td class="l">Even with a perfect classifier, Recall@8 is 41.8% and Precision@8 is 26.6% (section 6).</td><td class="l">Deep-dived first.
+          <ul>
+            <li><b>Step 1, spot check:</b> a person reviews about 200 labels (irrelevant ads that get shown, and relevant ads that are never retrieved), since every thread B number rests on them.</li>
+            <li><b>Step 2, where relevant ads are lost:</b> each missed relevant ad is placed in one of buckets 1–3d below.</li>
+          </ul></td></tr>
       </tbody>
     </table>
 
-    <h3>Thread B, after the spot check: where relevant ads are lost</h3>
+    <h3>Thread B, step 2: where relevant ads are lost</h3>
     <div class="sub">Every relevant ad missing from the first 8, with a perfect classifier, is followed through the serving steps in order and placed in the first step where it drops out. Each ad lands in exactly one bucket, and together the buckets cover every missed ad.</div>
     <table>
       <thead><tr><th>Bucket</th><th class="l">What happened to the relevant ad</th><th class="l">Points to</th></tr></thead>
